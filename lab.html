@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="BIOLOGY WORLD 3D Lab - Thực hành thí nghiệm nhận biết Glucose (Benedict), Lipid (nhũ tương) và Protein (Biuret) trong không gian 3D với góc nhìn đa chiều.">
+  <title>BIOLOGY WORLD | Phòng Thí Nghiệm 3D</title>
+  <link rel="stylesheet" href="lab.css">
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+
+  <!-- THANH ĐIỀU HƯỚNG CHÍNH -->
+  <header class="lab-header">
+    <div class="lab-header-left">
+      <a class="brand" href="index.html" aria-label="Quay lại BIOLOGY WORLD">
+        <span class="brand-mark">B</span>
+        <span>BIOLOGY<span class="brand-light">WORLD</span></span>
+      </a>
+      <span class="header-sep">/</span>
+      <span class="lab-badge">PHÒNG THÍ NGHIỆM 3D</span>
+    </div>
+
+    <!-- THANH CHỌN 3 THÍ NGHIỆM -->
+    <nav class="exp-tabs" role="tablist" aria-label="Chọn bài thí nghiệm">
+      <button class="exp-tab active" id="tabGlucose" type="button" role="tab" aria-selected="true" data-exp="glucose">
+        <span class="tab-num">01</span>
+        <span>Nhận biết Glucose</span>
+      </button>
+      <button class="exp-tab" id="tabLipid" type="button" role="tab" aria-selected="false" data-exp="lipid">
+        <span class="tab-num">02</span>
+        <span>Nhận biết Lipid</span>
+      </button>
+      <button class="exp-tab" id="tabProtein" type="button" role="tab" aria-selected="false" data-exp="protein">
+        <span class="tab-num">03</span>
+        <span>Nhận biết Protein</span>
+      </button>
+    </nav>
+
+    <div class="lab-header-right">
+      <a class="back-btn" href="index.html">← Trang chính</a>
+    </div>
+  </header>
+
+  <!-- KHÔNG GIAN PHÒNG LAB 3D TOÀN MÀN HÌNH -->
+  <main class="lab-stage">
+    <div class="viewport-wrap" id="labCanvasWrap">
+      <div class="loading-overlay" id="labLoading">
+        <div class="loading-box">
+          <div class="spinner"></div>
+          <p>Đang chuẩn bị phòng thí nghiệm 3D đa chiều…</p>
+        </div>
+      </div>
+
+      <!-- NHÃN GỢI Ý KHI RÊ CHUỘT VÀO VẬT THỂ 3D -->
+      <div class="hover-tooltip hidden" id="hoverTooltip"></div>
+
+      <!-- THANH CHUYỂN GÓC NHÌN ĐA CHIỀU (GIỮA TRÊN) -->
+      <div class="camera-dock" role="toolbar" aria-label="Chọn góc nhìn 3D">
+        <button class="cam-btn" id="camBtnFp" type="button" data-cam="fp" title="Phím tắt: 1">
+          <kbd>1</kbd>
+          <span>Góc thứ nhất</span>
+        </button>
+        <button class="cam-btn active" id="camBtnTp" type="button" data-cam="tp" title="Phím tắt: 2">
+          <kbd>2</kbd>
+          <span>Góc thứ 3</span>
+        </button>
+        <button class="cam-btn" id="camBtnCloseup" type="button" data-cam="closeup" title="Phím tắt: 3">
+          <kbd>3</kbd>
+          <span>Cận cảnh</span>
+        </button>
+        <button class="cam-btn" id="camBtnTop" type="button" data-cam="top" title="Phím tắt: 4">
+          <kbd>4</kbd>
+          <span>Trên xuống</span>
+        </button>
+        <button class="cam-cycle-btn" id="camBtnCycle" type="button" title="Chuyển nhanh góc nhìn (Phím V)">
+          <kbd>V</kbd>
+        </button>
+      </div>
+
+      <!-- THÔNG BÁO CHUYỂN GÓC NHÌN -->
+      <div class="camera-toast hidden" id="cameraToast">Góc nhìn thứ 3</div>
+
+      <!-- THANH TRẠNG THÁI THAO TÁC (GÓC TRÊN TRÁI) -->
+      <div class="hud-top-left">
+        <div class="hud-card title-card">
+          <div class="hud-kicker" id="expKicker">THÍ NGHIỆM 01 · PHÉP THỬ BENEDICT</div>
+          <h1 id="expTitle">Nhận diện đường Glucose</h1>
+          <p class="hud-sub" id="expSubtitle">So sánh ống mẫu thử (Glucose) và ống đối chứng (Nước cất) khi đun nóng với thuốc thử Benedict.</p>
+        </div>
+
+        <!-- THANH TIẾN TRÌNH RÓT / LẮC / ĐUN -->
+        <div class="hud-card meter-card hidden" id="actionMeterCard">
+          <div class="meter-head">
+            <span id="meterLabel">Đang rót hóa chất…</span>
+            <strong id="meterValue">0%</strong>
+          </div>
+          <div class="meter-track">
+            <div class="meter-fill" id="meterFill"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BẢNG KẾT QUẢ & ĐIỀU KHIỂN NHANH (GÓC TRÊN PHẢI) -->
+      <aside class="hud-top-right">
+        <div class="hud-card status-card">
+          <div class="status-head">
+            <span class="status-dot" id="statusDot"></span>
+            <span class="status-kicker">TRẠNG THÁI ỐNG NGHIỆM</span>
+          </div>
+
+          <div class="tube-status-list" id="tubeStatusList"></div>
+
+          <div class="result-box" id="resultBox">
+            <div class="result-badge neutral" id="resultBadge">Chưa thực hiện</div>
+            <p class="result-text" id="resultText">
+              Click vào <strong>Tờ giấy hướng dẫn</strong> bên trái bàn để đọc các bước, sau đó chọn lọ hóa chất và giữ chuột trái để rót.
+            </p>
+          </div>
+        </div>
+
+        <div class="quick-actions">
+          <button class="tool-btn" id="btnPaper" type="button">📄 Cầm giấy hướng dẫn</button>
+          <button class="tool-btn hidden" id="btnDropBottle" type="button">⬇ Đặt lọ xuống bàn</button>
+          <button class="tool-btn" id="btnResetCamera" type="button">🎥 Về vị trí chuẩn</button>
+          <button class="tool-btn danger" id="btnResetExp" type="button">↺ Làm lại thí nghiệm</button>
+        </div>
+      </aside>
+
+      <!-- THANH CHỈ DẪN ĐIỀU KHIỂN (DƯỚI ĐÁY) -->
+      <div class="hud-bottom-bar">
+        <div class="control-chips" id="controlHints">
+          <span><strong>Click trái</strong> chọn giấy / lọ / đèn cồn</span>
+          <span><strong>Giữ chuột trái</strong> để rót hoặc kéo ống nghiệm</span>
+          <span><strong>W A S D / Mũi tên</strong> đi lại quanh phòng</span>
+          <span><strong>Chuột phải</strong> xoay 360° · <strong>Lăn chuột</strong> zoom · <strong>Phím V / 1–4</strong> đổi góc nhìn</span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    if (window.location.protocol === 'file:') {
+      var el = document.getElementById('labLoading');
+      if (el) {
+        el.innerHTML =
+          '<div class="loading-box" style="max-width:380px;">' +
+          '<p>⚠ Bạn đang mở trực tiếp file HTML (<b>file://</b>) nên trình duyệt chặn mô-đun 3D.<br>' +
+          'Hãy mở bằng <b>VS Code → Open with Live Server</b> hoặc truy cập qua link <b>Vercel</b>.</p>' +
+          '</div>';
+      }
+    }
+  </script>
+  <script type="module" src="lab.js"></script>
+</body>
+</html>
